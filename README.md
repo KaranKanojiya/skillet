@@ -153,6 +153,8 @@ Measured on an Apple M3 Pro:
 | RAM | 4 GB without a model; **8 GB** with the local model | 16 GB |
 | Free disk | 0.5 GB without a model; **3.5 GB** with it | 5 GB |
 
+Which model fits your Mac's memory, and how to switch: [docs/SETUP.md](docs/SETUP.md#which-model-for-your-macs-memory).
+
 Token counts come from the model server for every call and are printed after each answer (CLI) or shown under it (console). Three questions with `qwen3:4b-instruct`, skills approved:
 
 | Question | Model calls | Prompt | Completion | Total |

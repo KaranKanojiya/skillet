@@ -82,6 +82,29 @@ API keys are read from the environment only. They are never written to files or 
 
 The first answer from a local model can take up to a minute while Ollama loads it into memory. Later answers are faster.
 
+### Which model for your Mac's memory
+
+| Your RAM | Model | Memory while loaded | Status |
+|---|---|---|---|
+| 8 GB | `qwen3:1.7b`, or `--llm scripted` (no model) | about 2.5 GB (estimate) | untested here; tool calls are less reliable |
+| **16 GB** | **`qwen3:4b-instruct`** (default) | **3.9 GB** (measured) | the live results in the README use it |
+| 24-32 GB | `qwen3:8b` | about 6.5 GB (estimate) | untested here |
+| 36 GB+ | `gpt-oss:20b` or `qwen3:14b` | about 11-14 GB (estimate) | untested here |
+
+Without a model, Skillet uses under 0.5 GB, so `make demo` and the tests run on any Mac. Avoid the plain `qwen3:4b` tag (thinking-only, 30-80 s per answer).
+
+### Switching models
+
+`ollama pull <model>` downloads a model once for the whole Mac; every project shares it, and pulling doesn't switch anything. Choosing the model is per project:
+
+| Scope | How |
+|---|---|
+| one run | `SKILLET_MODEL=qwen3:1.7b make demo-live`, or `skillet chat --model qwen3:1.7b` |
+| one terminal window | `export SKILLET_MODEL=qwen3:1.7b`, then normal commands |
+| every terminal | add `export SKILLET_MODEL=qwen3:1.7b` to `~/.zshrc`; delete the line to go back to the default |
+
+To free the model's memory right away: `ollama stop qwen3:4b-instruct`. Otherwise Ollama unloads it 5 minutes after the last answer.
+
 ## 5. Corporate networks
 
 Company laptops often route traffic through a proxy, rewrite TLS with a company certificate, or require an internal package mirror (for example Artifactory or Nexus). Skillet needs network access only during setup: `pip install`, the Maven build, and `ollama pull`. Running the servers, the host and the tests is entirely local.
