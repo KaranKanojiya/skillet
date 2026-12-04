@@ -1,5 +1,7 @@
 # Security model
 
+[Docs index](README.md) · [Project README](../README.md)
+
 A skill is third-party text that goes straight into a model's context. SEP-2640 treats it as a higher-risk surface than a tool call, and Skillet's host is built around that. This page maps each requirement of the spec to the code that enforces it and the test that proves it.
 
 ## Threat model

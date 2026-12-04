@@ -43,7 +43,9 @@ async def conn(request) -> AsyncIterator[ServerConnection]:
 
 @pytest.fixture
 async def both() -> AsyncIterator[tuple[ServerConnection, ServerConnection]]:
+    # Resolve both first: a skip raised after a server subprocess starts would break its teardown.
+    py_params, java_params = server_params("python"), server_params("java")
     async with AsyncExitStack() as stack:
-        py = await ServerConnection.open("python", server_params("python"), stack)
-        java = await ServerConnection.open("java", server_params("java"), stack)
+        py = await ServerConnection.open("python", py_params, stack)
+        java = await ServerConnection.open("java", java_params, stack)
         yield py, java

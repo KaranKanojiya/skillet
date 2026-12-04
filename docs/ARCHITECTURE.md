@@ -1,5 +1,7 @@
 # Architecture
 
+[Docs index](README.md) · [Project README](../README.md) · new to MCP? start with [CONCEPTS.md](CONCEPTS.md)
+
 ## Roles
 
 | Role | In Skillet | Responsibility |

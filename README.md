@@ -2,13 +2,57 @@
 
 **Agent skills over MCP, checked before they reach the model.**
 
-Skillet is an implementation of the MCP Skills extension ([SEP-2640](https://modelcontextprotocol.io/seps/2640-skills-extension), Final) covering both sides of the wire:
+[![CI](https://github.com/KaranKanojiya/skillet/actions/workflows/ci.yml/badge.svg)](https://github.com/KaranKanojiya/skillet/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white)
+![MCP](https://img.shields.io/badge/MCP-2026--07--28%20%C2%B7%20SEP--2640-555)
+![License](https://img.shields.io/badge/License-MIT-blue)
 
-- **A skills server, written twice: Python and Java (Spring Boot).** Point it at a folder and every directory with a `SKILL.md` is published with a complete SHA-256 manifest. One conformance suite drives both implementations and requires identical output.
-- **A host-side loader (Python).** This is the part of an AI app that sits between MCP servers and the model. It validates every entry, binds approvals to content, verifies every byte it reads, tags origin, and refuses anything that doesn't check out.
-- **A malicious server.** 14 cases (path traversal, tampered content, swapped frontmatter, prompt injection, hidden Unicode, permission grabs, name shadowing and more), each with a test proving the host stops it.
+**Contents:** [Why Skillet](#why-skillet) · [MCP in 30 seconds](#mcp-in-30-seconds) · [Tech stack](#tech-stack) · [Architecture](#architecture) · [Quick start](#quick-start) · [Demo](#what-it-looks-like) · [Attack results](#attack-results) · [Tests](#tests) · [Design decisions](#design-decisions-and-trade-offs) · [Docs](#documentation)
 
-The official Python SDK (`mcp` 2.3.0) provides the extension *mechanism* but, by its own docs, not a filesystem provider or the host-side verification. The official Java SDK (2.2.0) cannot register extension methods yet ([java-sdk#1141](https://github.com/modelcontextprotocol/java-sdk/pull/1141)). Skillet fills those gaps.
+## Why Skillet
+
+AI apps like Claude Desktop, Cursor and Claude Code connect to **MCP servers** to get tools: functions such as "get consumer lag" or "reset offsets". Tools tell a model *what* it can do, but not *how your team does the job*: which check comes first, what counts as normal, when to stop and ask.
+
+A **skill** carries that know-how. It's a folder with a `SKILL.md` playbook and reference files. The MCP Skills extension ([SEP-2640](https://modelcontextprotocol.io/seps/2640-skills-extension), Final) lets the team that owns a server publish skills next to its tools, and lets AI apps load them only when needed.
+
+That convenience has a risk. A skill is **text written by someone else that goes straight into the model's context**. A careless or hostile server can tamper with it, hide instructions in it, ask for extra permissions, or impersonate a trusted skill.
+
+Skillet implements both sides of the extension and puts the safety checks where they belong:
+
+| Part | What it does |
+|---|---|
+| **Skills server**, written twice: Python and Java (Spring Boot) | Point it at a folder; every directory with a `SKILL.md` is published with a complete SHA-256 manifest. One conformance suite requires both implementations to give identical answers. |
+| **Host-side loader** (Python) | The gatekeeper inside the AI app. It validates every listing, binds approvals to exact content, verifies every byte it reads, labels origin, and refuses anything that doesn't check out. |
+| **Malicious server** | 14 attack cases, from path traversal and tampered content to prompt injection and name shadowing, each with a test proving the host stops it. |
+| **`skillet chat`** | A small AI app that ties it together, with a local model (Ollama), any OpenAI-compatible API, or a scripted model that needs no LLM at all. |
+
+Why it was needed: the official Python SDK (`mcp` 2.3.0) provides the extension *mechanism* but, by its own docs, no filesystem provider and no host-side verification. The official Java SDK (2.2.0) can't register extension methods yet ([java-sdk#1141](https://github.com/modelcontextprotocol/java-sdk/pull/1141)).
+
+## MCP in 30 seconds
+
+- **Host:** the AI app the user works in. It contains the model.
+- **MCP client:** the part of the host that connects to servers. The model never talks to a server directly; it asks the host.
+- **MCP server:** a separate program that offers **tools** (functions), **resources** (files and data) and now **skills** (playbooks).
+
+Think of the model as a chef who can't leave the kitchen, the client as the waiter, and servers as suppliers. Skillet is the waiter who checks every delivery before it reaches the kitchen. [docs/CONCEPTS.md](docs/CONCEPTS.md) explains this with diagrams and a step-by-step example.
+
+## Tech stack
+
+| Area | Technology | Used for |
+|---|---|---|
+| Protocol | MCP revision **2026-07-28** (stateless), Skills extension **SEP-2640**, JSON-RPC 2.0 over stdio | everything on the wire |
+| Python | Python 3.11+, official **`mcp` SDK 2.3.0** (SEP-2133 extension API), Pydantic, PyYAML, anyio | Python server, host loader, CLI, evil server |
+| Java | Java 21, **Spring Boot 4.1**, Jackson 3, SnakeYAML (safe constructor), JUnit 5, AssertJ | Java server |
+| Models | **Ollama** (`qwen3:4b` default), OpenAI-compatible APIs (Gemini, OpenAI, vLLM), scripted offline model | `skillet chat` |
+| Security | SHA-256 manifests, content-bound approvals, origin tagging, pattern guardrail, tool confirmation gate | host loader |
+| Testing | pytest (+ anyio), cross-server conformance suite, JUnit; GitHub Actions CI | `make test` |
+| Tooling | Make, Maven, `scripts/doctor.sh` prerequisite checker | setup and daily use |
+
+No database, no Docker and no cloud account needed. The Kafka cluster the tools talk to is simulated from `fixtures/kafka-sim.json`, so every run is repeatable.
+
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -94,6 +138,8 @@ That is a real run of `qwen3:4b` on a laptop. The Kafka cluster is simulated (`f
 
 The parity test has already caught one real difference: the Java server's tool error text didn't match the official SDK's wording.
 
+Beyond the automated suites, the whole flow was checked by hand on macOS (Apple Silicon): built and tested with Python 3.13, then a fresh clone built from nothing with Python 3.12; `make demo` and `make attacks`; scripted chat against both servers; and live runs with `qwen3:4b` through Ollama.
+
 ## Project layout
 
 ```text
@@ -110,9 +156,23 @@ python/skillet/
   cli.py                `skillet inspect | load | chat`
 java/                   Spring Boot server: SkillCatalog, McpHandler, StdioServer
 conformance/            cross-server suite
-docs/                   SETUP, ARCHITECTURE, SECURITY, WALKTHROUGH
+docs/                   CONCEPTS, SETUP, WALKTHROUGH, REFERENCE, ARCHITECTURE, SECURITY
+scripts/doctor.sh       prerequisite checker (make doctor)
 skillet.yaml            which servers the host starts
 ```
+
+## Documentation
+
+| I want to… | Read |
+|---|---|
+| understand MCP, hosts, clients, servers and skills from scratch | [docs/CONCEPTS.md](docs/CONCEPTS.md) |
+| install and run it on my Mac (including behind a company proxy) | [docs/SETUP.md](docs/SETUP.md) |
+| follow one request through every hop with real input and output | [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) |
+| look up a command, setting, environment variable or error reason | [docs/REFERENCE.md](docs/REFERENCE.md) |
+| see how the pieces fit and why the Java server is built the way it is | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| check which security rule is enforced where, and by which test | [docs/SECURITY.md](docs/SECURITY.md) |
+
+[docs/README.md](docs/README.md) is the same map with a suggested reading order.
 
 ## Design decisions and trade-offs
 

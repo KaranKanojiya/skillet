@@ -1,5 +1,7 @@
 # Walkthrough: one request, every hop
 
+[Docs index](README.md) · [Project README](../README.md)
+
 The question: *"The orders-service consumer is lagging, what should I do?"*
 
 Every block below is real output from this repository (JSON trimmed where marked).

@@ -1,5 +1,9 @@
 # Setup: prerequisites and running Skillet on a Mac
 
+[Docs index](README.md) · [Project README](../README.md)
+
+**On this page:** [1. Prerequisites](#1-prerequisites) · [2. Install](#2-install) · [3. Build and verify](#3-build-and-verify) · [4. Choosing the model](#4-choosing-the-model) · [5. Corporate networks](#5-corporate-networks) · [6. Troubleshooting](#6-troubleshooting)
+
 This page gets Skillet running on any Mac: personal laptops, and company laptops behind a proxy or an internal package mirror. Run `make doctor` at any point. It checks everything below and prints the fix for anything missing.
 
 ## 1. Prerequisites
