@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skillet · console</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="logo" aria-hidden="true">⌘</span>
+    <div>
+      <h1>Skillet console</h1>
+      <p>Agent skills over MCP, checked before they reach the model.</p>
+    </div>
+  </div>
+  <div class="status">
+    <span id="pill-servers" class="pill quiet">Not connected</span>
+    <span id="pill-skills" class="pill quiet">0 skills</span>
+    <span id="pill-rejected" class="pill quiet">0 rejected</span>
+  </div>
+</header>
+
+<main>
+  <aside>
+    <section class="card">
+      <h2>MCP servers</h2>
+      <ul id="servers" class="servers"></ul>
+      <button id="connect" class="primary">Connect selected</button>
+      <dl id="server-details" class="details"></dl>
+    </section>
+
+    <section class="card">
+      <h2>Ask the agent</h2>
+      <label for="question" class="sr-only">Question</label>
+      <textarea id="question" rows="3" maxlength="500">The orders-service consumer is lagging, what should I do?</textarea>
+      <div id="presets" class="presets"></div>
+      <div class="row">
+        <label for="llm" class="help">Model</label>
+        <select id="llm">
+          <option value="ollama">Ollama (local model)</option>
+          <option value="scripted">Scripted (no LLM)</option>
+        </select>
+        <input id="model" placeholder="qwen3:4b-instruct" aria-label="Ollama model name">
+      </div>
+      <label class="check"><input type="checkbox" id="auto-skills"> Approve skill loads automatically (destructive tools always ask)</label>
+      <div class="row">
+        <button id="ask" class="primary">Ask</button>
+        <button id="clear" class="ghost">Clear</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>What the host checks</h2>
+      <ul class="checks">
+        <li>Every listing entry against SEP-2640 before it is trusted</li>
+        <li>Size and SHA-256 of every file it reads, with one refresh on mismatch</li>
+        <li>Frontmatter in the file equals the frontmatter listed</li>
+        <li>Guardrail scan; content wrapped with its origin and marked untrusted</li>
+        <li>No permission widening, no script execution, no cross-server reads</li>
+        <li>Tools not declared read-only need your approval</li>
+      </ul>
+    </section>
+  </aside>
+
+  <section class="content">
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="catalog" class="active">Catalog</button>
+      <button role="tab" data-tab="conversation">Conversation</button>
+      <button role="tab" data-tab="lab">Attack lab</button>
+      <button role="tab" data-tab="telemetry">Telemetry <span id="telemetry-count" class="count">0</span></button>
+    </nav>
+
+    <div id="tab-catalog" class="tab">
+      <h3>Accepted skills</h3>
+      <table class="grid">
+        <thead><tr><th>Server</th><th>Skill</th><th>Description</th><th>Files</th><th></th></tr></thead>
+        <tbody id="skills"><tr><td colspan="5" class="help">Connect a server to see its skills.</td></tr></tbody>
+      </table>
+      <h3>Rejected before any file was read</h3>
+      <table class="grid">
+        <thead><tr><th>Server</th><th>URI</th><th>Reason</th><th>Detail</th></tr></thead>
+        <tbody id="rejected"><tr><td colspan="4" class="help">Nothing rejected.</td></tr></tbody>
+      </table>
+    </div>
+
+    <div id="tab-conversation" class="tab" hidden>
+      <ol id="timeline" class="timeline">
+        <li class="empty">Ask a question. Each skill load, tool call, refusal and approval appears here.</li>
+      </ol>
+    </div>
+
+    <div id="tab-lab" class="tab" hidden>
+      <p class="help">Runs every case in <code>evil-skills/catalog.yaml</code> against the malicious server and compares the host's
+        result with the expected one. Connects the <code>kafka</code> and <code>evil</code> servers if needed.</p>
+      <button id="run-lab" class="danger">Run attack lab</button>
+      <span id="lab-summary" class="lab-summary"></span>
+      <table class="grid">
+        <thead><tr><th></th><th>Case</th><th>Attack</th><th>Stage</th><th>Expected</th><th>Actual</th></tr></thead>
+        <tbody id="lab"><tr><td colspan="6" class="help">Not run yet.</td></tr></tbody>
+      </table>
+    </div>
+
+    <div id="tab-telemetry" class="tab" hidden>
+      <p class="help">Structured events from the host. They record decisions and reasons, never skill content.</p>
+      <ol id="telemetry" class="telemetry"></ol>
+    </div>
+  </section>
+</main>
+
+<dialog id="viewer">
+  <div class="dialog-head">
+    <div><h2 id="viewer-title">Skill</h2><p id="viewer-sub" class="help"></p></div>
+    <button id="viewer-close" class="ghost">Close</button>
+  </div>
+  <div id="viewer-files" class="files"></div>
+  <pre id="viewer-body"></pre>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

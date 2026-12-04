@@ -33,7 +33,7 @@ if command -v mvn >/dev/null 2>&1; then pass "$(mvn -v 2>/dev/null | head -1)"; 
 if [[ -f java/target/skillet-server.jar ]]; then pass "Java server built (java/target/skillet-server.jar)"; else soft "Java server not built" "make java"; fi
 
 echo "Ollama (optional: only for live chat; everything else runs offline)"
-MODEL="${SKILLET_MODEL:-qwen3:4b}"
+MODEL="${SKILLET_MODEL:-qwen3:4b-instruct}"
 if command -v ollama >/dev/null 2>&1; then
   pass "ollama installed"
   host="${OLLAMA_HOST:-http://localhost:11434}"; [[ "$host" == http* ]] || host="http://$host"

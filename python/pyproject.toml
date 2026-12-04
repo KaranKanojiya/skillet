@@ -27,6 +27,9 @@ skillet-server = "skillet.server:main"
 where = ["."]
 include = ["skillet*"]
 
+[tool.setuptools.package-data]
+"skillet.console" = ["static/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests", "../conformance"]
 addopts = "-q"

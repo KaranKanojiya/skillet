@@ -7,7 +7,7 @@ MVN    ?= mvn
 MVN_FLAGS ?= -B -q
 ASK    ?= The orders-service consumer is lagging, what should I do?
 
-.PHONY: help doctor setup java test test-python test-java conformance demo demo-live attacks clean
+.PHONY: help doctor setup java test test-python test-java conformance demo demo-live attacks console clean
 
 help:  ## show this help
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -46,6 +46,9 @@ demo-live: setup  ## the same question answered by a local model through Ollama
 
 attacks: setup  ## show what the host accepts and rejects from the malicious server
 	$(BIN)/skillet --servers kafka,evil inspect
+
+console: setup  ## web console on http://localhost:8765 (catalog, conversation, attack lab, telemetry)
+	$(BIN)/skillet --servers kafka,evil console
 
 clean:  ## remove build outputs (keeps the virtualenv)
 	rm -rf java/target python/.pytest_cache .pytest_cache

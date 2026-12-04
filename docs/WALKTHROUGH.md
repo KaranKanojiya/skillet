@@ -118,7 +118,7 @@ that record. Skipping it would need reset_offsets to 1882042, which loses that o
 that with your approval.
 ```
 
-With a real model (`make demo-live`, `qwen3:4b`), the path differs a little from run to run. In the README's run the model listed the consumer groups first, then read the lag and recommended peeking partition 1. The host's behaviour is the same either way.
+With a real model (`make demo-live`), the path differs a little from run to run. In the README's run the model listed the consumer groups first, then read the lag and recommended peeking partition 1. The host's behaviour is the same either way.
 
 ## 6. The same flow, attacked
 

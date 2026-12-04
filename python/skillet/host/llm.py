@@ -67,10 +67,14 @@ def _tool_payload(tools: list[ToolSpec]) -> list[dict[str, Any]]:
 
 
 class OllamaChat:
-    """Ollama's native /api/chat. Defaults: OLLAMA_HOST=http://localhost:11434, model qwen3:4b."""
+    """Ollama's native /api/chat. Defaults: OLLAMA_HOST=http://localhost:11434, model qwen3:4b-instruct.
+
+    qwen3:4b-instruct rather than qwen3:4b: the plain tag now resolves to a thinking-only build
+    whose reasoning cannot be switched off (30-80 s per call instead of about 3 s).
+    """
 
     def __init__(self, model: str | None = None, base_url: str | None = None, timeout: float = 300) -> None:
-        self.model = model or os.environ.get("SKILLET_MODEL", "qwen3:4b")
+        self.model = model or os.environ.get("SKILLET_MODEL", "qwen3:4b-instruct")
         host = base_url or os.environ.get("OLLAMA_HOST", "http://localhost:11434")
         self.base_url = host if host.startswith("http") else f"http://{host}"
         self.timeout = timeout
@@ -85,7 +89,8 @@ class OllamaChat:
             if m.role == "tool" and m.name:
                 item["tool_name"] = m.name
             wire.append(item)
-        payload = {"model": self.model, "messages": wire, "tools": _tool_payload(tools), "stream": False, "think": False, "options": {"temperature": 0}}
+        payload = {"model": self.model, "messages": wire, "tools": _tool_payload(tools), "stream": False, "think": False,
+                   "options": {"temperature": 0, "num_ctx": 8192}}
         data = _post_json(f"{self.base_url.rstrip('/')}/api/chat", payload, {}, self.timeout)
         msg = data.get("message") or {}
         calls = [

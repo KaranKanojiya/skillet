@@ -16,7 +16,7 @@ This page gets Skillet running on any Mac: personal laptops, and company laptops
 | Java (JDK) | **21+** | Java server and its conformance tests: optional | `brew install openjdk@21` |
 | Maven | 3.8+ | building the Java server: optional | `brew install maven` |
 | Ollama | recent (tested on 0.40) | live chat with a local model: optional | `brew install ollama` |
-| Model | `qwen3:4b` (about 2.5 GB) | live chat: optional | `ollama pull qwen3:4b` |
+| Model | `qwen3:4b-instruct` (about 2.5 GB) | live chat: optional | `ollama pull qwen3:4b-instruct` |
 
 You need about 1 GB of disk without the model and about 4 GB with it, plus 8 GB of RAM for the 4B model (16 GB is more comfortable).
 
@@ -36,8 +36,10 @@ echo 'export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"' >> ~/.zshrc && sourc
 # Local model (optional)
 brew install ollama
 brew services start ollama        # or run `ollama serve` in a separate terminal
-ollama pull qwen3:4b
+ollama pull qwen3:4b-instruct
 ```
+
+Use `qwen3:4b-instruct`, not plain `qwen3:4b`: the plain tag now resolves to a thinking-only build whose reasoning can't be switched off, which makes each answer take 30-80 s instead of about 3 s.
 
 ## 3. Build and verify
 
@@ -49,7 +51,8 @@ make setup       # creates python/.venv and installs dependencies (pinned mcp==2
 make java        # optional
 make test        # Python tests, Java tests, conformance across both servers
 make demo        # offline walkthrough
-make demo-live   # needs Ollama + qwen3:4b
+make demo-live   # needs Ollama + qwen3:4b-instruct
+make console     # web console on http://localhost:8765
 ```
 
 To run commands without `make`, activate the virtualenv first:
@@ -68,7 +71,7 @@ The `skillet` command looks for `skillet.yaml` in the current folder and its par
 
 | Option | How | Notes |
 |---|---|---|
-| Local, default | `skillet chat` | Ollama at `http://localhost:11434`, model `qwen3:4b` |
+| Local, default | `skillet chat` | Ollama at `http://localhost:11434`, model `qwen3:4b-instruct` |
 | Another local model | `SKILLET_MODEL=gpt-oss:20b skillet chat` | any Ollama model with tool calling |
 | Remote Ollama | `OLLAMA_HOST=http://gpu-box:11434 skillet chat` | Skillet refuses plain HTTP to non-local hosts; put remote Ollama behind HTTPS |
 | Gemini | `SKILLET_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai SKILLET_MODEL=gemini-2.5-flash SKILLET_API_KEY=… skillet chat --llm openai` | key from Google AI Studio |
@@ -138,7 +141,8 @@ If you set `HTTP_PROXY`, also set `NO_PROXY=localhost,127.0.0.1` so calls to Oll
 | `ModuleNotFoundError: skillet` | virtualenv not active | `source python/.venv/bin/activate` or use `make` targets |
 | `skillet.yaml not found` | running outside the repository | `cd` into the repository |
 | `cannot reach http://localhost:11434` | Ollama not running | `brew services start ollama` or `ollama serve` |
-| `model "qwen3:4b" not found` | model not pulled | `ollama pull qwen3:4b` |
+| `model "qwen3:4b-instruct" not found` | model not pulled | `ollama pull qwen3:4b-instruct` |
+| Answers take 30-80 s | using the thinking-only `qwen3:4b` build | switch to `qwen3:4b-instruct` |
 | Conformance tests show `skipped` for Java | jar not built or `java` not on PATH | `make java`; check `java -version` says 21+ |
 | `'java' is not on PATH` from `skillet --servers kafka-java` | same | install JDK 21 and fix PATH (section 2) |
 | Maven `Could not resolve dependencies` | no route to Maven Central or your mirror | VPN, a mirror in `settings.xml`, or `-o` with a warm cache |

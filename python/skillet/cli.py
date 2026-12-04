@@ -15,6 +15,7 @@ from contextlib import AsyncExitStack
 from pathlib import Path
 from typing import Any
 
+from skillet.console import app as console_app
 from skillet.host.agent import run_turn, system_prompt
 from skillet.host.config import ConfigError, ServerConfig, find_config, load_config, to_params
 from skillet.host.connection import ServerConnection
@@ -186,13 +187,25 @@ def main(argv: list[str] | None = None) -> None:
     load.add_argument("uri")
     load.add_argument("--file", help="also read this supporting file (relative path)")
 
+    console = sub.add_parser("console", help="open the web console (catalog, conversation, attack lab, telemetry)")
+    console.add_argument("--port", type=int, default=8765, help="port on 127.0.0.1 (default 8765)")
+
     chat = sub.add_parser("chat", help="chat with a model that can use the skills and tools")
     chat.add_argument("--llm", choices=["ollama", "openai", "scripted"], default="ollama")
-    chat.add_argument("--model", help="model name (default: $SKILLET_MODEL or qwen3:4b)")
+    chat.add_argument("--model", help="model name (default: $SKILLET_MODEL or qwen3:4b-instruct)")
     chat.add_argument("--ask", help="ask one question and exit")
     chat.add_argument("--yes-skills", action="store_true", help="approve skill loads without prompting")
 
     args = parser.parse_args(argv)
+    if args.command == "console":
+        try:
+            config_path = Path(args.config).resolve() if args.config else find_config()
+            servers = [c.label for c in select_servers(load_config(config_path), args.servers)]
+        except ConfigError as exc:
+            print(red(f"error: {exc}"), file=sys.stderr)
+            sys.exit(2)
+        console_app.run(config_path, servers, args.port)
+        return
     handlers = {"inspect": cmd_inspect, "load": cmd_load, "chat": cmd_chat}
     try:
         sys.exit(asyncio.run(handlers[args.command](args)))

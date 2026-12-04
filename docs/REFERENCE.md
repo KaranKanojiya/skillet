@@ -18,6 +18,7 @@ Quick lookup for commands, settings and codes. For explanations, see [CONCEPTS.m
 | `make demo` | offline walkthrough with the scripted model |
 | `make demo-live` | same question, answered by Ollama |
 | `make attacks` | `skillet --servers kafka,evil inspect` |
+| `make console` | web console on http://localhost:8765 with the `kafka` and `evil` servers |
 | `make clean` | remove build outputs (keeps the virtualenv) |
 
 Make variables: `PYTHON` (interpreter for `setup`; auto-detects 3.13 → 3.11), `MVN`, `MVN_FLAGS` (default `-B -q`; add `-o` for offline), `ASK` (question for the demos).
@@ -30,7 +31,22 @@ skillet [--config PATH] [--servers a,b] [--events FILE] [-v] [--allow-dynamic] <
   inspect                         skills, rejections and tools per server
   load SERVER URI [--file PATH]   load one skill (and optionally one file); print what the model would get
   chat [--llm ollama|openai|scripted] [--model NAME] [--ask "…"] [--yes-skills]
+  console [--port 8765]           web console on 127.0.0.1 (catalog, conversation, attack lab, telemetry)
 ```
+
+Console API (used by the page; local only, no login):
+
+| Method and path | Does |
+|---|---|
+| `GET /api/state` | servers, connection details, accepted and rejected skills |
+| `POST /api/connect` `{"servers": [...]}` | reconnect to these server labels |
+| `POST /api/view` `{"server", "uri", "file"?}` | the exact text the model would receive for a skill or one of its files |
+| `POST /api/chat` `{"question", "llm", "model"?, "autoApproveSkills"}` | start one conversation turn |
+| `POST /api/approvals/{id}` `{"approved"}` | answer a skill-load or tool approval |
+| `POST /api/lab` | run the attack lab; returns expected vs actual per case |
+| `POST /api/clear` | clear the conversation |
+| `GET /api/events` | Server-Sent Events stream of the timeline and telemetry |
+| `GET /api/timeline` | the same events as a list |
 
 | Option | Meaning |
 |---|---|
@@ -82,7 +98,7 @@ A leading `python` is replaced by the interpreter running Skillet. Servers recei
 
 | Variable | Default | Used by |
 |---|---|---|
-| `SKILLET_MODEL` | `qwen3:4b` | `chat` model name (Ollama or OpenAI-compatible) |
+| `SKILLET_MODEL` | `qwen3:4b-instruct` | `chat` and console model name (Ollama or OpenAI-compatible) |
 | `OLLAMA_HOST` | `http://localhost:11434` | `chat --llm ollama`; non-local hosts must use HTTPS |
 | `SKILLET_BASE_URL` | none | `chat --llm openai`, e.g. `https://generativelanguage.googleapis.com/v1beta/openai` |
 | `SKILLET_API_KEY` | none | `chat --llm openai`; read from the environment only, never logged |
