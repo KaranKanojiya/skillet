@@ -4,7 +4,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white) ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white) ![MCP](https://img.shields.io/badge/MCP-2026--07--28%20%C2%B7%20SEP--2640-555) ![License](https://img.shields.io/badge/License-MIT-blue)
 
-**Contents:** [Why Skillet](#why-skillet) · [MCP in 30 seconds](#mcp-in-30-seconds) · [Tech stack](#tech-stack) · [Architecture](#architecture) · [Quick start](#quick-start) · [Demo](#what-it-looks-like) · [Attack results](#attack-results) · [Tests](#tests) · [Design decisions](#design-decisions-and-trade-offs) · [Docs](#documentation)
+**Contents:** [Why Skillet](#why-skillet) · [Architecture](#architecture) · [MCP in 30 seconds](#mcp-in-30-seconds) · [Tech stack](#tech-stack) · [Quick start](#quick-start) · [Demo](#what-it-looks-like) · [Attack results](#attack-results) · [Tests](#tests) · [Design decisions](#design-decisions-and-trade-offs) · [Docs](#documentation)
 
 ## Why Skillet
 
@@ -24,6 +24,30 @@ Skillet implements both sides of the extension and puts the safety checks where 
 | **`skillet chat`** | A small AI app that ties it together, with a local model (Ollama), any OpenAI-compatible API, or a scripted model that needs no LLM at all. |
 
 Why it was needed: the official Python SDK (`mcp` 2.3.0) provides the extension *mechanism* but, by its own docs, no filesystem provider and no host-side verification. The official Java SDK (2.2.0) can't register extension methods yet ([java-sdk#1141](https://github.com/modelcontextprotocol/java-sdk/pull/1141)).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    user["User"] --> chat
+    subgraph host["Host app: skillet chat"]
+        chat["Agent loop<br/>Ollama / OpenAI-compatible / scripted"]
+        tools["Tool router<br/>read_skill, read_skill_file, server tools"]
+        loader["SkillHost<br/>validate, approve, verify, wrap"]
+        chat <--> tools --> loader
+    end
+    loader <-->|"MCP 2026-07-28 stdio"| py["Skillet server<br/>Python"]
+    loader <-->|"MCP 2026-07-28 stdio"| jv["Skillet server<br/>Java Spring Boot"]
+    loader <-->|"MCP 2026-07-28 stdio"| evil["Evil server<br/>14 attack cases"]
+    py --> skills[("skills/")]
+    jv --> skills
+```
+
+- **Left, the host (`skillet chat`):** the model asks for skills and tools; it never talks to a server directly.
+- **Middle, `SkillHost`:** the gatekeeper. Every listing is validated, every load is approved and verified against its SHA-256 manifest, and every piece of skill text is wrapped with its origin before the model sees it.
+- **Right, the servers:** the Python and Java servers publish the same `skills/` folder; the evil server exists to prove the gatekeeper works. All three speak MCP 2026-07-28 over stdio.
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the request-by-request sequence diagram, the protocol details, and why the Java server is built the way it is.
 
 ## MCP in 30 seconds
 
@@ -46,24 +70,6 @@ Think of the model as a chef who can't leave the kitchen, the client as the wait
 | Tooling | Make, Maven, `scripts/doctor.sh` prerequisite checker | setup and daily use |
 
 No database, no Docker and no cloud account needed. The Kafka cluster the tools talk to is simulated from `fixtures/kafka-sim.json`, so every run is repeatable.
-
-## Architecture
-
-```mermaid
-flowchart LR
-    user["User"] --> chat
-    subgraph host["Host app: skillet chat"]
-        chat["Agent loop<br/>Ollama / OpenAI-compatible / scripted"]
-        tools["Tool router<br/>read_skill, read_skill_file, server tools"]
-        loader["SkillHost<br/>validate, approve, verify, wrap"]
-        chat <--> tools --> loader
-    end
-    loader <-->|"MCP 2026-07-28 stdio"| py["Skillet server<br/>Python"]
-    loader <-->|"MCP 2026-07-28 stdio"| jv["Skillet server<br/>Java Spring Boot"]
-    loader <-->|"MCP 2026-07-28 stdio"| evil["Evil server<br/>14 attack cases"]
-    py --> skills[("skills/")]
-    jv --> skills
-```
 
 ## Quick start
 
