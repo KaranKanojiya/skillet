@@ -1,0 +1,17 @@
+# stdout carries the MCP protocol, so nothing else may print there:
+# no banner, no web server, and logs go to stderr (see logback-spring.xml).
+spring:
+  main:
+    banner-mode: off
+    web-application-type: none
+    log-startup-info: false
+
+logging:
+  level:
+    root: WARN
+
+skillet:
+  name: skillet-java
+  page-size: 50
+  # skills-dir and kafka-fixture are passed on the command line, e.g.
+  # --skillet.skills-dir=skills --skillet.kafka-fixture=fixtures/kafka-sim.json
