@@ -100,6 +100,8 @@ The last row matters most. A well-formed skill can still give bad advice, and no
 
 ## Glossary
 
+The core terms are below. Every technology and term in the project (security, AI, transport, the Kafka demo, tooling) is in [GLOSSARY.md](GLOSSARY.md).
+
 | Term | Meaning |
 |---|---|
 | **MCP** | Model Context Protocol: an open standard for connecting AI apps to tools and data |

@@ -261,6 +261,7 @@ skillet.yaml            which servers the host starts
 | follow one request through every hop with real input and output | [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) |
 | use the web console step by step: catalog, viewer, attack lab, approvals, telemetry | [docs/CONSOLE.md](docs/CONSOLE.md) |
 | look up a command, setting, environment variable or error reason | [docs/REFERENCE.md](docs/REFERENCE.md) |
+| look up a term or technology (MCP, SHA-256 manifest, prompt injection, Ollama, SSE, consumer lag…) | [docs/GLOSSARY.md](docs/GLOSSARY.md) |
 | see how the pieces fit and why the Java server is built the way it is | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | check which security rule is enforced where, and by which test | [docs/SECURITY.md](docs/SECURITY.md) |
 
