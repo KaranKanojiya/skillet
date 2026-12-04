@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skillet-mcp"
+version = "0.1.0"
+description = "Serve Agent Skills over MCP (SEP-2640) and load them safely: verified, origin-tagged, never executed."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Karan Kanojiya" }]
+dependencies = [
+    # Pinned: the SEP-2133 extension API Skillet builds on is new in the 2.x SDK.
+    "mcp==2.3.0",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+skillet = "skillet.cli:main"
+skillet-server = "skillet.server:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["skillet*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "../conformance"]
+addopts = "-q"
