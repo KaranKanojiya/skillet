@@ -18,7 +18,7 @@ This page gets Skillet running on any Mac: personal laptops, and company laptops
 | Ollama | recent (tested on 0.40) | live chat with a local model: optional | `brew install ollama` |
 | Model | `qwen3:4b-instruct` (about 2.5 GB) | live chat: optional | `ollama pull qwen3:4b-instruct` |
 
-You need about 1 GB of disk without the model and about 4 GB with it, plus 8 GB of RAM for the 4B model (16 GB is more comfortable).
+No Docker is needed: the servers run as local processes. Without a model, Skillet uses under 0.5 GB of RAM and about 300 MB of disk. The local model adds 3.9 GB of RAM and 2.5 GB of disk, so plan for 8 GB of RAM (16 GB is more comfortable). Measured figures are in the [README](../README.md#requirements-and-token-usage).
 
 **Without Java or Ollama, everything still runs.** The Java conformance tests are skipped when the jar isn't built, and `make demo` uses a scripted model that needs no LLM.
 

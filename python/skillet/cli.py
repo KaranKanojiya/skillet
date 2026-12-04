@@ -166,8 +166,12 @@ async def cmd_chat(args: argparse.Namespace) -> int:
                     break
                 if question.strip() in ("", "exit", "quit"):
                     break
+            before = llm.usage.snapshot()
             answer = await run_turn(llm, router, history, question, on_step=on_step)
             print(bold("assistant: ") + answer)
+            used = llm.usage.since(before)
+            if used.calls:
+                print(dim(used.summary()))
     return 0
 
 

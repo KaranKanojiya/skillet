@@ -222,9 +222,12 @@ class ConsoleSession:
                 self.timeline.emit("result" if kind == "result" else "refused", "result" if kind == "result" else "refused",
                                    text[:3000])
 
+        before = llm.usage.snapshot()
         try:
             answer = await run_turn(llm, router, self.history, question, on_step=on_step)
-            self.timeline.emit("answer", "Answer", answer, {"seconds": round(time.monotonic() - started, 1), "model": llm.label})
+            used = llm.usage.since(before)
+            self.timeline.emit("answer", "Answer", answer, {"seconds": round(time.monotonic() - started, 1), "model": llm.label,
+                                                           "usage": used.summary() if used.calls else "no model calls"})
         except Exception as exc:
             self.timeline.emit("warning", "Conversation failed", str(exc))
 

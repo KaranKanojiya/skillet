@@ -175,7 +175,7 @@ function addEvent(ev) {
     if (!params.has("snapshot")) showTab("conversation");
   }
   if (ev.kind === "decision") document.querySelectorAll("#act-" + CSS.escape(d.approvalId) + " button").forEach((b) => (b.disabled = true));
-  if (ev.kind === "answer" && d.seconds) li.append(el("div", "help", `${d.model} · ${d.seconds} s`));
+  if (ev.kind === "answer" && d.seconds) li.append(el("div", "help", `${d.model} · ${d.seconds} s · ${d.usage}`));
   if (ev.kind === "lab") renderLab(d.results);
   if (ev.kind === "answer" || ev.kind === "warning" || ev.kind === "step") refresh();
   list.append(li);

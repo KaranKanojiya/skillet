@@ -35,8 +35,33 @@ class Message:
     name: str | None = None
 
 
+@dataclass
+class Usage:
+    """Tokens reported by the model server, summed over calls."""
+
+    calls: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+
+    def add(self, prompt: int | None, completion: int | None) -> None:
+        self.calls += 1
+        self.prompt_tokens += prompt or 0
+        self.completion_tokens += completion or 0
+
+    def since(self, before: Usage) -> Usage:
+        return Usage(self.calls - before.calls, self.prompt_tokens - before.prompt_tokens, self.completion_tokens - before.completion_tokens)
+
+    def snapshot(self) -> Usage:
+        return Usage(self.calls, self.prompt_tokens, self.completion_tokens)
+
+    def summary(self) -> str:
+        total = self.prompt_tokens + self.completion_tokens
+        return f"{self.calls} model calls · {self.prompt_tokens:,} prompt + {self.completion_tokens:,} completion = {total:,} tokens"
+
+
 class ChatBackend(Protocol):
     label: str
+    usage: Usage
 
     def chat(self, messages: list[Message], tools: list[ToolSpec]) -> Message: ...
 
@@ -79,6 +104,7 @@ class OllamaChat:
         self.base_url = host if host.startswith("http") else f"http://{host}"
         self.timeout = timeout
         self.label = f"ollama {self.model}"
+        self.usage = Usage()
 
     def chat(self, messages: list[Message], tools: list[ToolSpec]) -> Message:
         wire: list[dict[str, Any]] = []
@@ -92,6 +118,7 @@ class OllamaChat:
         payload = {"model": self.model, "messages": wire, "tools": _tool_payload(tools), "stream": False, "think": False,
                    "options": {"temperature": 0, "num_ctx": 8192}}
         data = _post_json(f"{self.base_url.rstrip('/')}/api/chat", payload, {}, self.timeout)
+        self.usage.add(data.get("prompt_eval_count"), data.get("eval_count"))
         msg = data.get("message") or {}
         calls = [
             ToolCall(id=f"call_{i}", name=c["function"]["name"], arguments=c["function"].get("arguments") or {})
@@ -116,6 +143,7 @@ class OpenAICompatChat:
         self._api_key = os.environ.get("SKILLET_API_KEY", "")
         self.timeout = timeout
         self.label = f"openai-compatible {self.model}"
+        self.usage = Usage()
 
     def chat(self, messages: list[Message], tools: list[ToolSpec]) -> Message:
         wire: list[dict[str, Any]] = []
@@ -131,6 +159,8 @@ class OpenAICompatChat:
         headers = {"Authorization": f"Bearer {self._api_key}"} if self._api_key else {}
         payload = {"model": self.model, "messages": wire, "tools": _tool_payload(tools), "temperature": 0}
         data = _post_json(f"{self.base_url.rstrip('/')}/chat/completions", payload, headers, self.timeout)
+        usage = data.get("usage") or {}
+        self.usage.add(usage.get("prompt_tokens"), usage.get("completion_tokens"))
         msg = data["choices"][0]["message"]
         calls = []
         for c in msg.get("tool_calls") or []:
@@ -158,6 +188,10 @@ class ScriptedChat:
     """
 
     label = "scripted (no LLM)"
+
+    def __init__(self) -> None:
+        self.usage = Usage()
+
     _GROUP_RE = re.compile(r"\b([a-z0-9]+(?:-[a-z0-9]+)*-(?:service|indexer|worker|consumer))\b")
 
     def chat(self, messages: list[Message], tools: list[ToolSpec]) -> Message:
