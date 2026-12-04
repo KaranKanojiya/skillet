@@ -118,7 +118,7 @@ make console       # web console on http://localhost:8765
 
 ## Web console
 
-`make console` (or `skillet console`) opens a local page at **http://localhost:8765**: the same host, servers and checks as the CLI, made visible. It binds to 127.0.0.1 only and loads no external scripts.
+`make console` (or `skillet console`) opens a local page at **http://localhost:8765**: the same host, servers and checks as the CLI, made visible. It binds to 127.0.0.1 only and loads no external scripts. **Step-by-step walkthrough with screenshots: [docs/CONSOLE.md](docs/CONSOLE.md).**
 
 | Tab / panel | What it does |
 |---|---|
@@ -259,6 +259,7 @@ skillet.yaml            which servers the host starts
 | understand MCP, hosts, clients, servers and skills from scratch | [docs/CONCEPTS.md](docs/CONCEPTS.md) |
 | install and run it on my Mac (including behind a company proxy) | [docs/SETUP.md](docs/SETUP.md) |
 | follow one request through every hop with real input and output | [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) |
+| use the web console step by step: catalog, viewer, attack lab, approvals, telemetry | [docs/CONSOLE.md](docs/CONSOLE.md) |
 | look up a command, setting, environment variable or error reason | [docs/REFERENCE.md](docs/REFERENCE.md) |
 | see how the pieces fit and why the Java server is built the way it is | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | check which security rule is enforced where, and by which test | [docs/SECURITY.md](docs/SECURITY.md) |

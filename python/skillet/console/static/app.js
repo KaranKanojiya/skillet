@@ -228,7 +228,14 @@ function connectEvents() {
   src.onerror = () => { src.close(); setTimeout(connectEvents, 2000); };
 }
 
-refresh();
+refresh().then(() => {
+  // ?view=<server>|<skill uri>[|<file>] opens the viewer directly (used for screenshots and links).
+  const view = params.get("view");
+  if (!view) return;
+  const [server, uri, file] = view.split("|");
+  const skill = state.skills.find((s) => s.server === server && s.uri === uri);
+  if (skill) openViewer(skill, file || null);
+});
 if (params.get("tab")) showTab(params.get("tab"));
 if (params.has("snapshot")) {
   api("/api/timeline").then((events) => events.forEach(addEvent));
