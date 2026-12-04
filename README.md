@@ -2,7 +2,9 @@
 
 **Agent skills over MCP, checked before they reach the model.**
 
-![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white) ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white) ![MCP](https://img.shields.io/badge/MCP-2026--07--28%20%C2%B7%20SEP--2640-555) ![License](https://img.shields.io/badge/License-MIT-blue) [![CI](https://github.com/KaranKanojiya/skillet/actions/workflows/ci.yml/badge.svg)](https://github.com/KaranKanojiya/skillet/actions/workflows/ci.yml)
+**Stack** &nbsp;&nbsp; ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white) &nbsp;&nbsp; ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white) &nbsp;&nbsp; ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white)<br/>
+**AI** &nbsp;&nbsp; ![MCP](https://img.shields.io/badge/MCP-2026--07--28%20%C2%B7%20SEP--2640-111111?logo=modelcontextprotocol&logoColor=white) &nbsp;&nbsp; ![Agent Skills](https://img.shields.io/badge/Agent%20Skills-SKILL.md-7B61FF?logo=markdown&logoColor=white) &nbsp;&nbsp; ![Ollama](https://img.shields.io/badge/Ollama-qwen3%3A4b-000000?logo=ollama&logoColor=white)<br/>
+**Project** &nbsp;&nbsp; ![License](https://img.shields.io/badge/License-MIT-blue) &nbsp;&nbsp; [![CI](https://github.com/KaranKanojiya/skillet/actions/workflows/ci.yml/badge.svg)](https://github.com/KaranKanojiya/skillet/actions/workflows/ci.yml)
 
 **Contents:** [Why Skillet](#why-skillet) · [Architecture](#architecture) · [MCP in 30 seconds](#mcp-in-30-seconds) · [Tech stack](#tech-stack) · [Quick start](#quick-start) · [Demo](#what-it-looks-like) · [Attack results](#attack-results) · [Tests](#tests) · [Design decisions](#design-decisions-and-trade-offs) · [Docs](#documentation)
 
