@@ -10,22 +10,9 @@
 
 AI apps like Claude Desktop, Cursor and Claude Code connect to **MCP servers** to get tools: functions such as "get consumer lag" or "reset offsets". Tools tell a model *what* it can do, but not *how your team does the job*: which check comes first, what counts as normal, when to stop and ask.
 
-A **skill** carries that know-how. It's a folder with a `SKILL.md` playbook and reference files. The MCP Skills extension ([SEP-2640](https://modelcontextprotocol.io/seps/2640-skills-extension), Final) lets the team that owns a server publish skills next to its tools, and lets AI apps load them only when needed.
+<a id="architecture"></a>
 
-That convenience has a risk. A skill is **text written by someone else that goes straight into the model's context**. A careless or hostile server can tamper with it, hide instructions in it, ask for extra permissions, or impersonate a trusted skill.
-
-Skillet implements both sides of the extension and puts the safety checks where they belong:
-
-| Part | What it does |
-|---|---|
-| **Skills server**, written twice: Python and Java (Spring Boot) | Point it at a folder; every directory with a `SKILL.md` is published with a complete SHA-256 manifest. One conformance suite requires both implementations to give identical answers. |
-| **Host-side loader** (Python) | The gatekeeper inside the AI app. It validates every listing, binds approvals to exact content, verifies every byte it reads, labels origin, and refuses anything that doesn't check out. |
-| **Malicious server** | 14 attack cases, from path traversal and tampered content to prompt injection and name shadowing, each with a test proving the host stops it. |
-| **`skillet chat`** | A small AI app that ties it together, with a local model (Ollama), any OpenAI-compatible API, or a scripted model that needs no LLM at all. |
-
-Why it was needed: the official Python SDK (`mcp` 2.3.0) provides the extension *mechanism* but, by its own docs, no filesystem provider and no host-side verification. The official Java SDK (2.2.0) can't register extension methods yet ([java-sdk#1141](https://github.com/modelcontextprotocol/java-sdk/pull/1141)).
-
-## Architecture
+**Architecture at a glance**
 
 ```mermaid
 flowchart LR
@@ -48,6 +35,21 @@ flowchart LR
 - **Right, the servers:** the Python and Java servers publish the same `skills/` folder; the evil server exists to prove the gatekeeper works. All three speak MCP 2026-07-28 over stdio.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the request-by-request sequence diagram, the protocol details, and why the Java server is built the way it is.
+
+A **skill** carries that know-how. It's a folder with a `SKILL.md` playbook and reference files. The MCP Skills extension ([SEP-2640](https://modelcontextprotocol.io/seps/2640-skills-extension), Final) lets the team that owns a server publish skills next to its tools, and lets AI apps load them only when needed.
+
+That convenience has a risk. A skill is **text written by someone else that goes straight into the model's context**. A careless or hostile server can tamper with it, hide instructions in it, ask for extra permissions, or impersonate a trusted skill.
+
+Skillet implements both sides of the extension and puts the safety checks where they belong:
+
+| Part | What it does |
+|---|---|
+| **Skills server**, written twice: Python and Java (Spring Boot) | Point it at a folder; every directory with a `SKILL.md` is published with a complete SHA-256 manifest. One conformance suite requires both implementations to give identical answers. |
+| **Host-side loader** (Python) | The gatekeeper inside the AI app. It validates every listing, binds approvals to exact content, verifies every byte it reads, labels origin, and refuses anything that doesn't check out. |
+| **Malicious server** | 14 attack cases, from path traversal and tampered content to prompt injection and name shadowing, each with a test proving the host stops it. |
+| **`skillet chat`** | A small AI app that ties it together, with a local model (Ollama), any OpenAI-compatible API, or a scripted model that needs no LLM at all. |
+
+Why it was needed: the official Python SDK (`mcp` 2.3.0) provides the extension *mechanism* but, by its own docs, no filesystem provider and no host-side verification. The official Java SDK (2.2.0) can't register extension methods yet ([java-sdk#1141](https://github.com/modelcontextprotocol/java-sdk/pull/1141)).
 
 ## MCP in 30 seconds
 
