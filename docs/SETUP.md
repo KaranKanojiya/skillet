@@ -1,0 +1,142 @@
+# Setup: prerequisites and running Skillet on a Mac
+
+This page gets Skillet running on any Mac: personal laptops, and company laptops behind a proxy or an internal package mirror. Run `make doctor` at any point. It checks everything below and prints the fix for anything missing.
+
+## 1. Prerequisites
+
+| Tool | Version | Needed for | Install |
+|---|---|---|---|
+| macOS | 13 or newer, Apple Silicon or Intel | everything | n/a |
+| Homebrew | any | installing the rest | [brew.sh](https://brew.sh) |
+| Python | **3.11+** (tested on 3.12 and 3.13) | servers, host, tests: **required** | `brew install python@3.12` |
+| Java (JDK) | **21+** | Java server and its conformance tests: optional | `brew install openjdk@21` |
+| Maven | 3.8+ | building the Java server: optional | `brew install maven` |
+| Ollama | recent (tested on 0.40) | live chat with a local model: optional | `brew install ollama` |
+| Model | `qwen3:4b` (about 2.5 GB) | live chat: optional | `ollama pull qwen3:4b` |
+
+You need about 1 GB of disk without the model and about 4 GB with it, plus 8 GB of RAM for the 4B model (16 GB is more comfortable).
+
+**Without Java or Ollama, everything still runs.** The Java conformance tests are skipped when the jar isn't built, and `make demo` uses a scripted model that needs no LLM.
+
+## 2. Install
+
+```bash
+# Python (required)
+brew install python@3.12
+
+# Java server (optional)
+brew install openjdk@21 maven
+# brew prints a PATH line for openjdk@21; add it to ~/.zshrc, for example:
+echo 'export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
+
+# Local model (optional)
+brew install ollama
+brew services start ollama        # or run `ollama serve` in a separate terminal
+ollama pull qwen3:4b
+```
+
+## 3. Build and verify
+
+```bash
+git clone https://github.com/KaranKanojiya/skillet.git
+cd skillet
+make doctor      # everything green or "optional"?
+make setup       # creates python/.venv and installs dependencies (pinned mcp==2.3.0)
+make java        # optional
+make test        # Python tests, Java tests, conformance across both servers
+make demo        # offline walkthrough
+make demo-live   # needs Ollama + qwen3:4b
+```
+
+To run commands without `make`, activate the virtualenv first:
+
+```bash
+source python/.venv/bin/activate
+skillet inspect
+skillet --servers kafka,evil inspect
+skillet load kafka skill://kafka-lag-triage/SKILL.md --file references/thresholds.md
+skillet chat                       # interactive; type "exit" to quit
+```
+
+The `skillet` command looks for `skillet.yaml` in the current folder and its parents, so run it from inside the repository.
+
+## 4. Choosing the model
+
+| Option | How | Notes |
+|---|---|---|
+| Local, default | `skillet chat` | Ollama at `http://localhost:11434`, model `qwen3:4b` |
+| Another local model | `SKILLET_MODEL=gpt-oss:20b skillet chat` | any Ollama model with tool calling |
+| Remote Ollama | `OLLAMA_HOST=http://gpu-box:11434 skillet chat` | Skillet refuses plain HTTP to non-local hosts; put remote Ollama behind HTTPS |
+| Gemini | `SKILLET_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai SKILLET_MODEL=gemini-2.5-flash SKILLET_API_KEY=… skillet chat --llm openai` | key from Google AI Studio |
+| OpenAI or any compatible API | `SKILLET_BASE_URL=https://api.openai.com/v1 SKILLET_MODEL=… SKILLET_API_KEY=… skillet chat --llm openai` | |
+| No model | `skillet chat --llm scripted` | replays the Kafka walkthrough deterministically |
+
+API keys are read from the environment only. They are never written to files or logs. Don't put them in `skillet.yaml`.
+
+The first answer from a local model can take up to a minute while Ollama loads it into memory. Later answers are faster.
+
+## 5. Corporate networks
+
+Company laptops often route traffic through a proxy, rewrite TLS with a company certificate, or require an internal package mirror (for example Artifactory or Nexus). Skillet needs network access only during setup: `pip install`, the Maven build, and `ollama pull`. Running the servers, the host and the tests is entirely local.
+
+### pip (Python packages)
+
+The error `CERTIFICATE_VERIFY_FAILED` or a timeout on `pip install` means pip can't reach pypi.org directly. Pick one fix:
+
+```bash
+# (a) Use your company's PyPI mirror for this install only
+PIP_INDEX_URL="https://<your-mirror>/api/pypi/<repo>/simple" make setup
+
+# (b) Store the mirror permanently (keep credentials out of the repository)
+python3 -m pip config set global.index-url "https://<your-mirror>/api/pypi/<repo>/simple"
+
+# (c) Keep pypi.org but trust the company's root certificate
+export PIP_CERT=/path/to/company-root-ca.pem
+make setup
+```
+
+pip reads `PIP_INDEX_URL`, `PIP_CERT`, `HTTPS_PROXY` and `~/.config/pip/pip.conf` automatically, so the `make` targets need no changes. If your mirror needs a user and token, put them in `pip.conf` or the environment, never in this repository.
+
+### Maven (Java server)
+
+Maven reads `~/.m2/settings.xml`. Behind a mirror, add one entry like this:
+
+```xml
+<mirrors>
+  <mirror>
+    <id>company-mirror</id>
+    <mirrorOf>*</mirrorOf>
+    <url>https://<your-mirror>/maven-central</url>
+  </mirror>
+</mirrors>
+```
+
+If your `settings.xml` points at a mirror you can only reach on VPN, either connect to VPN for the first build, or build offline once the dependencies are cached:
+
+```bash
+make java MVN_FLAGS="-B -q -o"     # -o = offline, uses ~/.m2/repository only
+```
+
+### Ollama
+
+`ollama pull` uses `HTTPS_PROXY` if it's set in the environment the Ollama server runs in. For `brew services`, set it with `launchctl setenv HTTPS_PROXY http://proxy:port`, then restart Ollama. If pulls are blocked entirely, use `skillet chat --llm scripted` or a remote model (section 4).
+
+### Proxies and localhost
+
+If you set `HTTP_PROXY`, also set `NO_PROXY=localhost,127.0.0.1` so calls to Ollama on your own machine don't go through the proxy.
+
+## 6. Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `error: externally-managed-environment` | installing into Homebrew's Python | use `make setup` (it creates a virtualenv) |
+| `No matching distribution found for mcp==2.3.0` | Python older than 3.10, or a mirror missing the package | use Python 3.11+; ask for `mcp` to be added to the mirror |
+| `ModuleNotFoundError: skillet` | virtualenv not active | `source python/.venv/bin/activate` or use `make` targets |
+| `skillet.yaml not found` | running outside the repository | `cd` into the repository |
+| `cannot reach http://localhost:11434` | Ollama not running | `brew services start ollama` or `ollama serve` |
+| `model "qwen3:4b" not found` | model not pulled | `ollama pull qwen3:4b` |
+| Conformance tests show `skipped` for Java | jar not built or `java` not on PATH | `make java`; check `java -version` says 21+ |
+| `'java' is not on PATH` from `skillet --servers kafka-java` | same | install JDK 21 and fix PATH (section 2) |
+| Maven `Could not resolve dependencies` | no route to Maven Central or your mirror | VPN, a mirror in `settings.xml`, or `-o` with a warm cache |
+| `Load skill …? [no terminal: declined]` | approval prompt with no interactive terminal | add `--yes-skills` (demo only) |
+| First live answer takes about a minute | model loading into memory | normal; later answers are faster |

@@ -1,0 +1,15 @@
+# Servers the Skillet host can connect to. Paths are relative to this file.
+# `python` means the interpreter running Skillet (your virtualenv).
+servers:
+  kafka:
+    description: Python skills server with the sample skills and simulated Kafka tools
+    default: true
+    command: [python, -m, skillet.server, --skills, skills, --kafka-fixture, fixtures/kafka-sim.json, --name, skillet-py]
+
+  kafka-java:
+    description: The same server written in Java (Spring Boot). Build first with `make java`.
+    command: [java, -jar, java/target/skillet-server.jar, --skillet.skills-dir=skills, --skillet.kafka-fixture=fixtures/kafka-sim.json]
+
+  evil:
+    description: Malicious skills for testing the host. Never use outside tests and demos.
+    command: [python, -m, skillet.evil_server, --catalog, evil-skills]
