@@ -2,11 +2,35 @@
 
 **Agent skills over MCP, checked before they reach the model.**
 
-**Stack** &nbsp;&nbsp; ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white) &nbsp;&nbsp; ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white) &nbsp;&nbsp; ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white)<br/>
-**AI** &nbsp;&nbsp; ![MCP](https://img.shields.io/badge/MCP-2026--07--28%20%C2%B7%20SEP--2640-111111?logo=modelcontextprotocol&logoColor=white) &nbsp;&nbsp; ![Agent Skills](https://img.shields.io/badge/Agent%20Skills-SKILL.md-7B61FF?logo=markdown&logoColor=white) &nbsp;&nbsp; ![Ollama](https://img.shields.io/badge/Ollama-qwen3%3A4b-000000?logo=ollama&logoColor=white)<br/>
-**Project** &nbsp;&nbsp; ![License](https://img.shields.io/badge/License-MIT-blue) &nbsp;&nbsp; [![CI](https://github.com/KaranKanojiya/skillet/actions/workflows/ci.yml/badge.svg)](https://github.com/KaranKanojiya/skillet/actions/workflows/ci.yml)
+<table>
+  <tr>
+    <td><b>Stack</b></td>
+    <td>
+      <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">&nbsp;&nbsp;
+      <img alt="Java 21" src="https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white">&nbsp;&nbsp;
+      <img alt="Spring Boot 4.1" src="https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white">
+    </td>
+  </tr>
+  <tr>
+    <td><b>AI</b></td>
+    <td>
+      <img alt="MCP 2026-07-28, SEP-2640" src="https://img.shields.io/badge/MCP-2026--07--28%20%C2%B7%20SEP--2640-111111?logo=modelcontextprotocol&logoColor=white">&nbsp;&nbsp;
+      <img alt="Agent Skills" src="https://img.shields.io/badge/Agent%20Skills-SKILL.md-7B61FF?logo=markdown&logoColor=white">&nbsp;&nbsp;
+      <img alt="Ollama qwen3:4b" src="https://img.shields.io/badge/Ollama-qwen3%3A4b-000000?logo=ollama&logoColor=white">
+    </td>
+  </tr>
+  <tr>
+    <td><b>Project</b></td>
+    <td>
+      <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-blue">&nbsp;&nbsp;
+      <a href="https://github.com/KaranKanojiya/skillet/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/KaranKanojiya/skillet/actions/workflows/ci.yml/badge.svg"></a>
+    </td>
+  </tr>
+</table>
 
-**Contents:** [Why Skillet](#why-skillet) · [Architecture](#architecture) · [MCP in 30 seconds](#mcp-in-30-seconds) · [Tech stack](#tech-stack) · [Quick start](#quick-start) · [Demo](#what-it-looks-like) · [Attack results](#attack-results) · [Tests](#tests) · [Design decisions](#design-decisions-and-trade-offs) · [Docs](#documentation)
+| Overview | Try it | Proof | Deep dive |
+|---|---|---|---|
+| [Why Skillet](#why-skillet)<br>[Architecture](#architecture)<br>[MCP in 30 seconds](#mcp-in-30-seconds)<br>[Tech stack](#tech-stack) | [Quick start](#quick-start)<br>[Demo output](#what-it-looks-like) | [Attack results](#attack-results)<br>[Tests](#tests) | [Design decisions](#design-decisions-and-trade-offs)<br>[Project layout](#project-layout)<br>[Documentation](#documentation)<br>[Roadmap](#roadmap) |
 
 ## Why Skillet
 
@@ -145,6 +169,17 @@ The parity test has already caught one real difference: the Java server's tool e
 
 Beyond the automated suites, the whole flow was checked by hand on macOS (Apple Silicon): built and tested with Python 3.13, then a fresh clone built from nothing with Python 3.12; `make demo` and `make attacks`; scripted chat against both servers; and live runs with `qwen3:4b` through Ollama.
 
+## Design decisions and trade-offs
+
+- **The Java server implements the wire protocol directly.** The official Java SDK 2.2.0 keeps request handlers private and `ServerCapabilities` fixed, so `skills/list` can't be registered. Revision 2026-07-28 is stateless (one `server/discover`, then self-describing requests), which keeps the handler and stdio loop to about 365 lines. The conformance suite is what makes that safe: the official Python client must get identical answers from both servers. Once java-sdk#1141 ships, the handler can be swapped out without touching the tests.
+- **There is one definition of "valid", shared by server and host.** `spec.parse_entry` is the gate on both sides, so the server never publishes what a conforming host would reject.
+- **There is no generic `read_resource` tool.** The spec allows one if reads are bound to the skill's origin. Leaving it out makes cross-server reads impossible rather than merely policed.
+- **Tools need confirmation unless declared read-only.** Annotations come from the server, and the server may be the attacker. A host-side list can add confirmation but never remove it.
+- **The guardrail is a tripwire, not the defence.** Regex scanning catches cheap attacks. The defences that hold are structural: origin tags, manifest-bound reads, ignored permission fields, no script execution, confirmed destructive tools. The shadowing case shows this, because its text passes the guardrail and is still stopped at the tool gate.
+- **Dynamic skills are declined by default.** With no digest, nothing can be verified or content-bound. `--allow-dynamic` opts in.
+- **The verified cache is memory only.** The spec's disk-cache rules (host-only write access, re-hashing on every read, kept out of skill discovery paths) are real work; memory sidesteps them for a CLI host.
+- **The scripted model is not a mock.** It drives the real host, router and servers, so `make demo` and CI exercise everything except the LLM itself.
+
 ## Project layout
 
 ```text
@@ -178,17 +213,6 @@ skillet.yaml            which servers the host starts
 | check which security rule is enforced where, and by which test | [docs/SECURITY.md](docs/SECURITY.md) |
 
 [docs/README.md](docs/README.md) is the same map with a suggested reading order.
-
-## Design decisions and trade-offs
-
-- **The Java server implements the wire protocol directly.** The official Java SDK 2.2.0 keeps request handlers private and `ServerCapabilities` fixed, so `skills/list` can't be registered. Revision 2026-07-28 is stateless (one `server/discover`, then self-describing requests), which keeps the handler and stdio loop to about 365 lines. The conformance suite is what makes that safe: the official Python client must get identical answers from both servers. Once java-sdk#1141 ships, the handler can be swapped out without touching the tests.
-- **There is one definition of "valid", shared by server and host.** `spec.parse_entry` is the gate on both sides, so the server never publishes what a conforming host would reject.
-- **There is no generic `read_resource` tool.** The spec allows one if reads are bound to the skill's origin. Leaving it out makes cross-server reads impossible rather than merely policed.
-- **Tools need confirmation unless declared read-only.** Annotations come from the server, and the server may be the attacker. A host-side list can add confirmation but never remove it.
-- **The guardrail is a tripwire, not the defence.** Regex scanning catches cheap attacks. The defences that hold are structural: origin tags, manifest-bound reads, ignored permission fields, no script execution, confirmed destructive tools. The shadowing case shows this, because its text passes the guardrail and is still stopped at the tool gate.
-- **Dynamic skills are declined by default.** With no digest, nothing can be verified or content-bound. `--allow-dynamic` opts in.
-- **The verified cache is memory only.** The spec's disk-cache rules (host-only write access, re-hashing on every read, kept out of skill discovery paths) are real work; memory sidesteps them for a CLI host.
-- **The scripted model is not a mock.** It drives the real host, router and servers, so `make demo` and CI exercise everything except the LLM itself.
 
 ## Roadmap
 
