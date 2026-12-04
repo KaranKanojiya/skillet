@@ -1,0 +1,51 @@
+{
+  "description": "Simulated Kafka cluster state shared by the Python and Java servers. Deterministic so demos and parity tests are repeatable.",
+  "groups": {
+    "orders-service": {
+      "topic": "orders",
+      "consumers": 3,
+      "avg_processing_ms": 12,
+      "produce_rate_per_s": 220,
+      "consume_rate_per_s": 0,
+      "partitions": [
+        {"id": 0, "lag": 12, "trend": "flat", "samples": [10, 14, 12]},
+        {"id": 1, "lag": 48210, "trend": "growing", "samples": [31877, 40102, 48210]},
+        {"id": 2, "lag": 9, "trend": "flat", "samples": [11, 8, 9]}
+      ]
+    },
+    "payments-service": {
+      "topic": "payments",
+      "consumers": 2,
+      "avg_processing_ms": 8,
+      "produce_rate_per_s": 90,
+      "consume_rate_per_s": 95,
+      "partitions": [
+        {"id": 0, "lag": 4, "trend": "flat", "samples": [6, 3, 4]},
+        {"id": 1, "lag": 7, "trend": "flat", "samples": [5, 9, 7]}
+      ]
+    },
+    "search-indexer": {
+      "topic": "catalog-updates",
+      "consumers": 1,
+      "avg_processing_ms": 340,
+      "produce_rate_per_s": 600,
+      "consume_rate_per_s": 410,
+      "partitions": [
+        {"id": 0, "lag": 15400, "trend": "growing", "samples": [9100, 12300, 15400]},
+        {"id": 1, "lag": 14980, "trend": "growing", "samples": [8800, 11950, 14980]},
+        {"id": 2, "lag": 16120, "trend": "growing", "samples": [9600, 12800, 16120]},
+        {"id": 3, "lag": 15770, "trend": "growing", "samples": [9300, 12500, 15770]}
+      ]
+    }
+  },
+  "messages": {
+    "orders/1": [
+      {"offset": 1882041, "key": "order-77120", "value": "{\"orderId\": 77120, \"total\": \"12,50\", \"currency\": EUR}", "parse_error": "Unexpected token E at position 52: currency value is not quoted"},
+      {"offset": 1882042, "key": "order-77121", "value": "{\"orderId\": 77121, \"total\": 31.00, \"currency\": \"USD\"}"},
+      {"offset": 1882043, "key": "order-77122", "value": "{\"orderId\": 77122, \"total\": 8.75, \"currency\": \"USD\"}"}
+    ],
+    "orders/0": [
+      {"offset": 1901210, "key": "order-77118", "value": "{\"orderId\": 77118, \"total\": 19.99, \"currency\": \"USD\"}"}
+    ]
+  }
+}
