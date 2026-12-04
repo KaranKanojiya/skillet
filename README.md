@@ -2,12 +2,7 @@
 
 **Agent skills over MCP, checked before they reach the model.**
 
-[![CI](https://github.com/KaranKanojiya/skillet/actions/workflows/ci.yml/badge.svg)](https://github.com/KaranKanojiya/skillet/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white)
-![MCP](https://img.shields.io/badge/MCP-2026--07--28%20%C2%B7%20SEP--2640-555)
-![License](https://img.shields.io/badge/License-MIT-blue)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white) ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white) ![MCP](https://img.shields.io/badge/MCP-2026--07--28%20%C2%B7%20SEP--2640-555) ![License](https://img.shields.io/badge/License-MIT-blue)
 
 **Contents:** [Why Skillet](#why-skillet) · [MCP in 30 seconds](#mcp-in-30-seconds) · [Tech stack](#tech-stack) · [Architecture](#architecture) · [Quick start](#quick-start) · [Demo](#what-it-looks-like) · [Attack results](#attack-results) · [Tests](#tests) · [Design decisions](#design-decisions-and-trade-offs) · [Docs](#documentation)
 
