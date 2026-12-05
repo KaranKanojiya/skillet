@@ -85,3 +85,6 @@ dialog::backdrop { background: #0008; }
 .files button.active { border-color: var(--violet); }
 dialog pre { margin: 0; padding: 16px; white-space: pre-wrap; font-family: var(--mono); font-size: 12.5px; max-height: 68vh; overflow: auto; }
 @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+.foot { text-align: center; color: var(--muted); font-size: 12px; padding: 4px 24px 16px; }
+.foot a { color: var(--muted); }

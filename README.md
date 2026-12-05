@@ -32,6 +32,8 @@
 |---|---|---|---|
 | [Why Skillet](#why-skillet)<br>[Architecture](#architecture)<br>[MCP in 30 seconds](#mcp-in-30-seconds)<br>[Tech stack](#tech-stack) | [Quick start](#quick-start)<br>[Web console](#web-console)<br>[Requirements](#requirements-and-token-usage)<br>[Demo output](#what-it-looks-like) | [Attack results](#attack-results)<br>[Tests](#tests) | [Design decisions](#design-decisions-and-trade-offs)<br>[Project layout](#project-layout)<br>[Documentation](#documentation)<br>[Roadmap](#roadmap) |
 
+![Attack lab in the web console: 14 of 14 malicious skills stopped](docs/images/console-lab.png)
+
 ## Why Skillet
 
 AI apps like Claude Desktop, Cursor and Claude Code connect to **MCP servers** to get tools: functions such as "get consumer lag" or "reset offsets". Tools tell a model *what* it can do, but not *how your team does the job*: which check comes first, what counts as normal, when to stop and ask.
@@ -127,8 +129,6 @@ make console       # web console on http://localhost:8765
 | **Conversation** | Ask a question (local model or the scripted one) and watch the agent loop: skill loads, tool calls, refusals, and **Approve / Decline** cards for skill loads and for any tool not declared read-only. |
 | **Attack lab** | One click runs all 14 cases in `evil-skills/catalog.yaml` and shows expected versus actual result for each. The same expectations drive `tests/test_console.py`. |
 | **Telemetry** | The host's structured events (listed, rejected, loaded, refused, verification failures), which record decisions and reasons, never skill content. |
-
-![Attack lab: 14 of 14 malicious cases stopped](docs/images/console-lab.png)
 
 ![Catalog: accepted skills, and rejected ones with reason codes](docs/images/console-catalog.png)
 
@@ -276,6 +276,10 @@ skillet.yaml            which servers the host starts
 - `resources/directory/read` (`directoryRead`) on both servers
 - Persisted, content-bound approvals and a per-server trust policy for tool annotations
 - Streamable HTTP transport
+
+## Author
+
+Designed and built by **Karan Kanojiya** ([GitHub](https://github.com/KaranKanojiya)). Other projects: [Blast Radius](https://github.com/KaranKanojiya/blast-radius) (AI-run chaos GameDays, Spring AI) and [Tier Zero](https://github.com/KaranKanojiya/tier-zero) (support agent with permission-aware RAG, LangGraph and a Java MCP backend).
 
 ## License
 
